@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.2.0 15-12-2026
+
+- Standardize the Zenity-first image and folder pickers; keep Tk as a fallback.
+
 ## Version 1.1.0 26-07-2026
 - Use Zenity for GUI file/folder pickers when available.
 - Add GUI buttons for Open Image, Open Folder, and Open Non-Recursive.

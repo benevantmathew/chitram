@@ -5,15 +5,13 @@ Author: Benevant Mathew
 Date: 2025-12-16
 """
 import os
-import shutil
-import subprocess
 import tkinter as tk
-from tkinter import filedialog
 from tkcalendar import Calendar
 
 from PIL import ImageTk
 from pillow_heif import register_heif_opener
 
+from auraview import file_picker
 from auraview.version import __version__
 from auraview.core.image_controller import ImageController
 from auraview.basic_functions.settings import load_ui_settings
@@ -30,13 +28,6 @@ IMAGE_FILETYPES = [
     ("PNG files", "*.png"),
     ("HEIC files", "*.heic"),
     ("All files", "*.*"),
-]
-ZENITY_IMAGE_FILTERS = [
-    "Image files | *.jpg *.jpeg *.png *.heic",
-    "JPEG files | *.jpg *.jpeg",
-    "PNG files | *.png",
-    "HEIC files | *.heic",
-    "All files | *",
 ]
 
 class PhotoViewerGUI:
@@ -98,10 +89,6 @@ class PhotoViewerGUI:
         """
         self.root.mainloop()
 
-    def _zenity_available(self):
-        """Return True when zenity is available on PATH."""
-        return shutil.which("zenity") is not None
-
     def _last_picker_dir(self):
         """Return a stable initial directory for file/folder pickers."""
         path = self.ui_settings.get("last_open_dir") or self.controller.loc
@@ -112,55 +99,13 @@ class PhotoViewerGUI:
             path = os.path.expanduser("~")
         return path
 
-    def _run_zenity_picker(self, args):
-        """Run zenity and return the selected path, or None on cancel/failure."""
-        try:
-            result = subprocess.run(
-                ["zenity", *args],
-                check=False,
-                capture_output=True,
-                text=True
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-
-        if result.returncode != 0:
-            return None
-
-        selected_path = result.stdout.strip().splitlines()[0] if result.stdout.strip() else ""
-        return selected_path or None
-
     def _pick_image_file(self, title="Open Image"):
-        """Pick an image file with zenity when available, else Tk."""
-        initial_dir = self._last_picker_dir()
-        if self._zenity_available():
-            args = [
-                "--file-selection",
-                f"--title={title}",
-                f"--filename={initial_dir}{os.sep}",
-            ]
-            for file_filter in ZENITY_IMAGE_FILTERS:
-                args.append(f"--file-filter={file_filter}")
-            return self._run_zenity_picker(args)
-
-        return filedialog.askopenfilename(
-            title=title,
-            initialdir=initial_dir,
-            filetypes=IMAGE_FILETYPES
+        return file_picker.askopenfilename(
+            parent=self.root, title=title, initialdir=self._last_picker_dir(), filetypes=IMAGE_FILETYPES,
         )
 
     def _pick_directory(self, title="Choose Folder"):
-        """Pick a directory with zenity when available, else Tk."""
-        initial_dir = self._last_picker_dir()
-        if self._zenity_available():
-            return self._run_zenity_picker([
-                "--file-selection",
-                "--directory",
-                f"--title={title}",
-                f"--filename={initial_dir}{os.sep}",
-            ])
-
-        return filedialog.askdirectory(title=title, initialdir=initial_dir)
+        return file_picker.askdirectory(parent=self.root, title=title, initialdir=self._last_picker_dir())
 
     def _remember_picker_dir(self, path):
         """Remember the last selected file/folder directory for this session."""
